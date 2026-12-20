@@ -1,0 +1,39 @@
+# Data Analyst Agent
+
+A sales analysis project built in small, testable steps. The current version is a local CLI with deterministic Pandas summaries. It does not use an LLM yet.
+
+## Setup on Windows
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+To analyze another file
+
+```powershell
+.\.venv\Scripts\python.exe app.py --csv path\to\sales.csv
+```
+
+## Supported summaries
+
+| Summary | Required columns |
+| --- | --- |
+| Total revenue | quantity, unit_price |
+| Profit by product | product, quantity, unit_price, unit_cost |
+| Monthly revenue | date, quantity, unit_price |
+| Revenue by segment | segment, quantity, unit_price |
+
+Dates use YYYY-MM-DD. Revenue is quantity times unit price. Profit is quantity times the difference between unit price and unit cost. Monetary units follow the input data.
+
+A missing column or invalid value skips only summaries that need it. No rows are silently dropped. Numeric calculations currently use floating point, which is suitable for this learning prototype and may need decimal or integer minor units for accounting.
+
+## Components
+
+- `src/data_loader.py` reads CSV files.
+- `src/data_validator.py` reports missing columns from the full sample schema.
+- `src/sales_analysis.py` checks each summary's requirements and calculates available results.
+- `app.py` connects the components and prints the report.
+- `tests/` checks calculations and partial-data behavior.
