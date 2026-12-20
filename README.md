@@ -60,3 +60,15 @@ untrusted multi-user workloads. Arbitrary Python execution is unsupported.
 
 The revenue cross-check now uses the executor. Tests cover valid queries, rejected
 writes and access attempts, timeouts and result truncation.
+
+## Model interface
+
+`src/agent_contract.py` builds messages from column names and Pandas dtypes
+without including data rows. It defines a `run_sql` tool and dispatches requests
+through the read-only executor. The tool returns SQL, columns, rows, truncation
+status and elapsed time.
+
+This is a provider-independent contract. No model API is connected yet. A future
+adapter will translate the tool definition into the provider's format, send
+messages and return tool results to the model. Query results may contain sensitive
+data, so review what is sent before enabling an external API.
