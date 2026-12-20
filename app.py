@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.agent import run_agent
+from src.providers import ChatClient, PROVIDERS, ProviderError
 from src.data_loader import load_sales_data
 from src.data_validator import missing_sales_columns
 from src.sales_analysis import analyze_sales
@@ -14,6 +16,9 @@ from src.sql_analysis import verify_total_revenue
 def main() -> int:
     parser = argparse.ArgumentParser(description="Summarize a sales CSV")
     parser.add_argument("--csv", type=Path, default=Path(__file__).parent / "data" / "sales.csv")
+    parser.add_argument("--ask", help="Send a question and query results to a hosted model")
+    parser.add_argument("--provider", choices=PROVIDERS, default="nvidia")
+    parser.add_argument("--model", help="Provider model ID; required except for NVIDIA")
     args = parser.parse_args()
 
     try:
@@ -21,6 +26,25 @@ def main() -> int:
     except (OSError, UnicodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
         print(f"Could not read CSV: {exc}")
         return 1
+
+    if args.ask is not None:
+        try:
+            client = ChatClient(args.provider, args.model)
+            result = run_agent(data, args.ask, client)
+        except (ProviderError, ValueError) as exc:
+            print(f"Agent error: {exc}")
+            return 2
+        print(result.answer)
+        if not result.evidence:
+            print("Warning: no SQL result was obtained.")
+        for item in result.evidence:
+            print(f"\nSQL: {item['sql']}")
+            print(f"Columns: {item['columns']}")
+            print(f"Rows: {item['rows']}")
+            if item["truncated"]:
+                print("Result truncated.")
+        print(f"Usage: {result.usage} | Time: {result.elapsed_ms} ms")
+        return 0
 
     print(f"Loaded {len(data)} rows from {args.csv}")
     missing = missing_sales_columns(data)

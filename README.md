@@ -1,6 +1,6 @@
 # Data Analyst Agent
 
-A sales analysis project built in small, testable steps. The current version is a local CLI with deterministic Pandas summaries. It does not use an LLM yet.
+A sales analysis project built in small, testable steps. The CLI supports deterministic Pandas summaries and hosted model tool calling with a read-only SQL executor.
 
 ## Setup on Windows
 
@@ -46,7 +46,7 @@ It reports the two totals and whether they match within a floating-point toleran
 The check shares input validation with Pandas. Agreement does not prove that the
 business definition or input data is correct.
 
-`src/sql_analysis.py` owns the temporary database and query. The CLI exits with
+`src/sql_analysis.py` requests the revenue query through `src/sql_executor.py`, which owns the temporary database. The CLI exits with
 status 2 if verification fails or the totals disagree.
 
 ## Read-only SQL executor
@@ -72,3 +72,30 @@ This is a provider-independent contract. No model API is connected yet. A future
 adapter will translate the tool definition into the provider's format, send
 messages and return tool results to the model. Query results may contain sensitive
 data, so review what is sent before enabling an external API.
+
+## Hosted model providers
+
+The CLI defaults to NVIDIA NIM. Hosted options are `nvidia`, `openai`,
+`gemini` and `anthropic`. OpenAI, Gemini and Claude require a model ID via
+`--model`. Gemini and Claude use their OpenAI-compatible chat endpoints, which
+have feature limitations. Model availability and tool support vary.
+
+Get a NVIDIA developer API key from https://build.nvidia.com/ and set it in
+your current PowerShell session. Never commit a key.
+
+```powershell
+$env:NVIDIA_API_KEY = "your-key"
+.\.venv\Scripts\python.exe app.py --ask "What is total revenue?"
+```
+
+Other providers use `OPENAI_API_KEY`, `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`.
+Select one with `--provider` and provide its model ID with `--model`.
+
+Hosted calls send the question, schema and SQL results to the provider. Use
+authorized data only. API charges or limits may apply. NVIDIA's developer access
+is for prototyping, research and testing. See its terms before production use.
+
+`src/providers.py` handles HTTP and credentials. `src/agent.py` runs a bounded
+tool loop and records evidence, token usage and latency. The answer is generated
+from tool results but is not yet independently verified. Tests use mocked API
+responses and do not make paid calls.
