@@ -69,6 +69,8 @@ Use the actual expected count for your dataset. Set `unordered` to true when row
 
 `web_app.py` serves the custom interface in `web/` and connects it to the analysis engine. The optional `dashboard.py` connects the Streamlit UI to dataset loading and profiling in `src/workspace.py`, the bounded agent loop in `src/agent.py`, provider adapters in `src/providers.py`, and the read-only SQLite executor in `src/sql_executor.py`. `src/evaluate.py` scores benchmarks and `src/dashboard_evaluation.py` validates uploaded cases.
 
+The analyst is scoped to the active dataset. Explicit creative requests are rejected locally, and model answers without a successful query that reads the dataset are replaced with a short scope message. These checks reduce off-topic responses and do not guarantee semantic correctness.
+
 The SQL executor uses a fresh in-memory database, an authorizer, an allowed function list, a time limit and a result-row limit. Model tool output is also size-limited. Arbitrary Python execution is unavailable. This is a local research prototype. A public multi-user deployment would need authentication, isolation, resource quotas and a production security review.
 
 ## Tests and CLI

@@ -5,6 +5,7 @@ import time
 
 import pandas as pd
 
+from src.agent_scope import NO_EVIDENCE, OUT_OF_SCOPE, is_explicitly_out_of_scope
 from src.agent_contract import SQL_TOOL, build_agent_messages, run_sql_tool
 from src.providers import ProviderError
 from src.verification import verify_numeric_claims
@@ -20,6 +21,7 @@ class AgentResult:
     sql_failures: int = 0
     usage_complete: bool = False
     verification: dict | None = None
+    scope_status: str = "analyzed"
 
 
 def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int = 3, table_name="sales", descriptions=None, context=None) -> AgentResult:
@@ -27,6 +29,9 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
     if not 1 <= max_tool_rounds <= 5:
         raise ValueError("max_tool_rounds must be between 1 and 5")
     messages = build_agent_messages(data, question, table_name=table_name, descriptions=descriptions, context=context)
+    if is_explicitly_out_of_scope(question):
+        return AgentResult(OUT_OF_SCOPE, [], {"prompt_tokens": 0, "completion_tokens": 0},
+                           0, usage_complete=True, scope_status="out_of_scope")
     tools = [{"type": "function", "function": SQL_TOOL}]
     evidence = []
     sql_attempts = sql_failures = 0
@@ -62,7 +67,12 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
             answer = message.get("content")
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError("Model returned no answer or tool call")
-            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2), sql_attempts, sql_failures, usage_complete, verify_numeric_claims(answer, evidence))
+            status = "analyzed" if evidence else "unverified"
+            if not evidence:
+                answer = NO_EVIDENCE
+            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2),
+                               sql_attempts, sql_failures, usage_complete,
+                               verify_numeric_claims(answer, evidence), status)
 
         if turn == max_tool_rounds or not isinstance(calls, list) or len(calls) > 4:
             raise ProviderError("Model exceeded the tool-call limit")

@@ -224,8 +224,10 @@ with ask:
                     st.warning("Numbers requiring review: " + ", ".join(check["unmatched"]))
                 elif check.get("status") == "matched":
                     st.caption("Numeric literals match values in SQL evidence. Interpretation still requires review.")
-                if not item["evidence"]:
-                    st.warning("No successful SQL evidence was returned. Review the answer carefully.")
+                if item.get("scope_status") == "out_of_scope":
+                    st.caption("Request outside the analyst's scope.")
+                elif not item["evidence"]:
+                    st.info("No dataset evidence was available for this answer.")
                 for j, evidence in enumerate(item["evidence"]):
                     with st.expander(f"SQL evidence {j + 1}"):
                         st.code(evidence["sql"], language="sql")

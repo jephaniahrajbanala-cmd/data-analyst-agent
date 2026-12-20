@@ -25,6 +25,7 @@ class QueryResult:
     rows: list[tuple]
     truncated: bool
     elapsed_ms: float
+    reads_dataset: bool = False
 
 
 def _authorize(action, arg1, arg2, database, trigger, *, table_name="sales"):
@@ -57,7 +58,16 @@ def execute_readonly_query(
         connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 1_000_000)
         connection.setlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH, 100)
         connection.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 20)
-        connection.set_authorizer(lambda *args: _authorize(*args, table_name=table_name))
+        reads_dataset = False
+
+        def authorize(*args):
+            nonlocal reads_dataset
+            decision = _authorize(*args, table_name=table_name)
+            if decision == sqlite3.SQLITE_OK and args[0] == sqlite3.SQLITE_READ and args[1] == table_name:
+                reads_dataset = True
+            return decision
+
+        connection.set_authorizer(authorize)
 
         start = time.monotonic()
         deadline = start + timeout
@@ -71,7 +81,7 @@ def execute_readonly_query(
             elapsed = time.monotonic() - start
             if elapsed >= timeout:
                 raise SQLExecutionError("Query timed out")
-            return QueryResult(columns, rows[:max_rows], len(rows) > max_rows, round(elapsed * 1000, 2))
+            return QueryResult(columns, rows[:max_rows], len(rows) > max_rows, round(elapsed * 1000, 2), reads_dataset)
         except sqlite3.Error as exc:
             if time.monotonic() >= deadline:
                 raise SQLExecutionError("Query timed out") from exc

@@ -292,7 +292,8 @@ function renderHistory(history) {
     entry.append(el("div","QUERY","eyebrow"),el("h3",item.question),el("p",item.answer));
     const check=item.verification || {};
     if (check.status==="review") entry.append(el("p","Numbers requiring review: "+check.unmatched.join(", "),"sub"));
-    if (!item.evidence.length) entry.append(el("p","No SQL evidence returned. Review this answer.","sub"));
+    if (item.scope_status==="out_of_scope") entry.append(el("p","Request outside the analyst's scope.","sub"));
+    else if (!item.evidence.length) entry.append(el("p","No dataset evidence was available.","sub"));
     entry.append(el("p",fmt(item.elapsed_ms/1000)+"s · "+item.sql_attempts+" SQL attempts · "+item.sql_failures+" failed","micro"));
     item.evidence.forEach(ev => entry.append(evidenceBlock(ev,/visualiz|chart|plot|graph/i.test(item.question))));
     root.append(entry);
