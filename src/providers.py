@@ -33,14 +33,14 @@ class ProviderError(RuntimeError):
 class ChatClient:
     """Small client for providers exposing chat completions and function tools."""
 
-    def __init__(self, provider: str, model: str | None = None):
+    def __init__(self, provider: str, model: str | None = None, api_key: str | None = None):
         if provider not in PROVIDERS:
             raise ProviderError(f"Unknown provider: {provider}")
         self.config = PROVIDERS[provider]
         self.model = model or self.config.default_model
         if not self.model:
             raise ProviderError(f"Specify --model for {provider}")
-        self._api_key = os.environ.get(self.config.api_key_env)
+        self._api_key = api_key or os.environ.get(self.config.api_key_env)
         if not self._api_key:
             raise ProviderError(f"Set {self.config.api_key_env} in your environment")
 

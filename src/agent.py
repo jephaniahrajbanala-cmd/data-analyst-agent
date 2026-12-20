@@ -7,6 +7,7 @@ import pandas as pd
 
 from src.agent_contract import SQL_TOOL, build_agent_messages, run_sql_tool
 from src.providers import ProviderError
+from src.verification import verify_numeric_claims
 
 
 @dataclass
@@ -18,13 +19,14 @@ class AgentResult:
     sql_attempts: int = 0
     sql_failures: int = 0
     usage_complete: bool = False
+    verification: dict | None = None
 
 
-def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int = 3) -> AgentResult:
+def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int = 3, table_name="sales", descriptions=None, context=None) -> AgentResult:
     """Run a bounded tool-calling conversation with a chat client."""
     if not 1 <= max_tool_rounds <= 5:
         raise ValueError("max_tool_rounds must be between 1 and 5")
-    messages = build_agent_messages(data, question)
+    messages = build_agent_messages(data, question, table_name=table_name, descriptions=descriptions, context=context)
     tools = [{"type": "function", "function": SQL_TOOL}]
     evidence = []
     sql_attempts = sql_failures = 0
@@ -60,7 +62,7 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
             answer = message.get("content")
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError("Model returned no answer or tool call")
-            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2), sql_attempts, sql_failures, usage_complete)
+            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2), sql_attempts, sql_failures, usage_complete, verify_numeric_claims(answer, evidence))
 
         if turn == max_tool_rounds or not isinstance(calls, list) or len(calls) > 4:
             raise ProviderError("Model exceeded the tool-call limit")
@@ -81,7 +83,7 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
             if name == "run_sql":
                 sql_attempts += 1
             try:
-                result = run_sql_tool(data, name, arguments)
+                result = run_sql_tool(data, name, arguments, table_name=table_name)
                 evidence.append(result)
                 payload = result
             except ValueError as exc:

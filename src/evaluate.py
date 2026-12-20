@@ -7,6 +7,7 @@ from pathlib import Path
 import time
 
 from src.agent import run_agent
+from src.chart_spec import suggest_chart, chart_matches
 from src.data_loader import load_sales_data
 from src.providers import ChatClient, PROVIDERS, ProviderError
 from src.sql_executor import execute_readonly_query
@@ -41,7 +42,7 @@ def rows_match(actual, expected, *, unordered=False) -> bool:
     return True
 
 
-def evaluate_case(data, case, *, client=None, input_price=None, output_price=None):
+def evaluate_case(data, case, *, client=None, input_price=None, output_price=None, table_name="sales", descriptions=None, context=None):
     start = time.monotonic()
     expected = case["expected_rows"]
     record = {
@@ -52,25 +53,29 @@ def evaluate_case(data, case, *, client=None, input_price=None, output_price=Non
         "no_successful_sql": None,
         "sql_attempts": 0, "sql_failures": 0, "usage": {}, "usage_complete": False, "estimated_cost_usd": None,
         "sql": None, "rows": None, "answer": None, "error": None,
+        "chart_correct": False if case.get("expected_chart") else None,
     }
     try:
         if client is None:
             if expected is None:
                 rows, truncated = None, False
             else:
-                result = execute_readonly_query(data, case["reference_sql"])
+                result = execute_readonly_query(data, case["reference_sql"], table_name=table_name)
                 rows, truncated = result.rows, result.truncated
+                columns = result.columns
                 record["sql"] = case["reference_sql"]
                 record["sql_attempts"] = 1
         else:
-            result = run_agent(data, case["question"], client)
+            result = run_agent(data, case["question"], client, table_name=table_name, descriptions=descriptions, context=context)
             record["answer"] = result.answer
+            record["numeric_verification"] = getattr(result, "verification", None)
             record["usage"] = result.usage
             record["usage_complete"] = result.usage_complete
             record["sql_attempts"] = result.sql_attempts
             record["sql_failures"] = result.sql_failures
             last = result.evidence[-1] if result.evidence else None
             rows = last["rows"] if last else None
+            columns = last["columns"] if last else []
             truncated = last["truncated"] if last else False
             if last:
                 record["sql"] = last["sql"]
@@ -80,6 +85,8 @@ def evaluate_case(data, case, *, client=None, input_price=None, output_price=Non
                     + result.usage.get("completion_tokens", 0) * output_price
                 ) / 1_000_000
         record["rows"] = rows
+        if case.get("expected_chart") and rows is not None and not truncated:
+            record["chart_correct"] = chart_matches(suggest_chart(columns, rows), case["expected_chart"])
         if expected is None:
             # SQL activity alone cannot determine whether an unsupported answer is correct.
             record["no_successful_sql"] = rows is None
@@ -91,13 +98,13 @@ def evaluate_case(data, case, *, client=None, input_price=None, output_price=Non
     return record
 
 
-def run_evaluation(data, benchmark, *, client=None, input_price=None, output_price=None):
+def run_evaluation(data, benchmark, *, client=None, input_price=None, output_price=None, table_name="sales", descriptions=None, context=None):
     if (input_price is None) != (output_price is None):
         raise ValueError("Provide both input and output prices, or neither")
     if input_price is not None and (not math.isfinite(input_price) or not math.isfinite(output_price) or input_price < 0 or output_price < 0):
         raise ValueError("Token prices must be nonnegative")
     records = [
-        evaluate_case(data, case, client=client, input_price=input_price, output_price=output_price)
+        evaluate_case(data, case, client=client, input_price=input_price, output_price=output_price, table_name=table_name, descriptions=descriptions, context=context)
         for case in benchmark["cases"]
     ]
     return summarize_records(records, benchmark["version"], "live" if client is not None else "reference_check")
@@ -113,9 +120,11 @@ def summarize_records(records, benchmark_version, mode):
         group = categories.setdefault(record["category"], [])
         if record["result_correct"] is not None:
             group.append(record["result_correct"])
+    charts = [r["chart_correct"] for r in records if r.get("chart_correct") is not None]
     costs = [r["estimated_cost_usd"] for r in records]
     observed = [r for r in unsupported if r.get("no_successful_sql") is not None and not r.get("error")]
     return {
+        "chart_cases": len(charts), "chart_accuracy": sum(charts) / len(charts) if charts else None,
         "scoring_version": "evidence-v2",
         "mode": mode, "benchmark": benchmark_version, "cases": len(records),
         "answerable_cases": len(answerable), "unsupported_cases": len(unsupported),
