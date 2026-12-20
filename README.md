@@ -1,38 +1,45 @@
 # Data Analyst Agent
 
-A research workspace for asking questions about CSV datasets, inspecting the SQL behind answers and evaluating model results against known outputs. The Streamlit dashboard works with general tabular data and includes a synthetic sales demo. The original sales CLI and benchmarks remain available.
+A research workspace for asking questions about CSV datasets, inspecting the SQL behind answers and evaluating model results against known outputs. The custom Analyst Station web interface works with general tabular data and includes a synthetic sales demo. The original sales CLI and benchmarks remain available.
 
-## Start the dashboard
+## Start Analyst Station
 
-Use Python 3.11 or newer. On Windows PowerShell, from the repository root
+Use Python 3.11 or newer. From the repository root in Windows PowerShell
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\.venv\Scripts\python.exe web_app.py
+```
+
+Open **http://127.0.0.1:8000** in your browser. The interface uses a custom retro-futuristic design with a signal projection, interactive charts and a local research console. On macOS or Linux, use `.venv/bin/python`.
+
+The original Streamlit dashboard remains available as an alternative
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
-Open the local URL printed by Streamlit. On macOS or Linux, use `.venv/bin/python` in place of the Windows executable.
-
 ## Explore the workspace
 
-- **Dataset overview** loads the built-in demo or a UTF-8 CSV up to 50 MB, 200,000 rows and 200 columns. Inspect missing values, types, distributions and a preview. Add column descriptions and business definitions for the model.
+- **Dataset overview** loads the built-in demo or a UTF-8 CSV up to 50 MB, 200,000 rows and 200 columns. Inspect missing values, types, distributions and a preview. Add field meanings and business definitions in model settings.
 - **Ask analyst** connects to a hosted model after you enable consent. The agent requests read-only SQL, receives actual results and presents its answer with SQL evidence. Follow-up questions include recent conversation context. Requested charts can be displayed from suitable query results.
-- **SQL workbench** runs local SQLite queries against the table named `dataset`. Inspect and download results, and chart numeric columns.
+- **SQL workbench** runs local SQLite queries against the table named `dataset`. Inspect results and chart numeric columns.
 - **Evaluation** downloads a benchmark template, checks reference SQL and optionally runs a live model benchmark. Results can be downloaded as JSON. Existing sales benchmarks use the `sales` table, which you can select in the evaluation tab.
 
-Local profiling and SQL need no API key. The demo is synthetic. Uploaded data and session history stay in the running Streamlit session until you send a hosted request. Hosted requests send the question, schema, optional definitions, recent context and SQL results to the selected provider. Review data sensitivity and provider terms first.
+Local profiling and SQL need no API key. The demo is synthetic. Uploaded data and history stay in the local server session until you send a hosted request. Hosted requests send the question, schema, optional definitions, recent context and SQL results to the selected provider. Review data sensitivity and provider terms first.
 
 ## Connect a model
 
-Select NVIDIA, OpenAI, Gemini or Anthropic in the sidebar. NVIDIA has a default model ID. Other providers require a model ID supporting tool calling through the provider's compatible endpoint. Availability and quotas depend on the account. Enter the key in the password field or set the corresponding environment variable before starting Streamlit
+Open the settings button and select NVIDIA, OpenAI, Gemini or Anthropic. NVIDIA has a default model ID. Other providers require a model ID supporting tool calling through the provider's compatible endpoint. Availability and quotas depend on the account. Enter the key in the password field or set the corresponding environment variable before starting Analyst Station
 
 ```powershell
 $env:NVIDIA_API_KEY = "your-key"
-.\.venv\Scripts\python.exe -m streamlit run dashboard.py
+.\.venv\Scripts\python.exe web_app.py
 ```
 
-Other variables are `OPENAI_API_KEY`, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Keys entered in the UI are held in session state and are excluded from reports. Never commit keys. Hosted calls may incur charges or consume quota.
+Other variables are `OPENAI_API_KEY`, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Keys entered in Analyst Station remain in browser memory until the page is refreshed and are excluded from reports. Never commit keys. Hosted calls may incur charges or consume quota.
 
 ## Benchmark format
 
@@ -56,7 +63,7 @@ Use the actual expected count for your dataset. Set `unordered` to true when row
 
 ## Architecture and limits
 
-`dashboard.py` connects the UI to dataset loading and profiling in `src/workspace.py`, the bounded agent loop in `src/agent.py`, provider adapters in `src/providers.py`, and the read-only SQLite executor in `src/sql_executor.py`. `src/evaluate.py` scores benchmarks and `src/dashboard_evaluation.py` validates uploaded cases.
+`web_app.py` serves the custom interface in `web/` and connects it to the analysis engine. The optional `dashboard.py` connects the Streamlit UI to dataset loading and profiling in `src/workspace.py`, the bounded agent loop in `src/agent.py`, provider adapters in `src/providers.py`, and the read-only SQLite executor in `src/sql_executor.py`. `src/evaluate.py` scores benchmarks and `src/dashboard_evaluation.py` validates uploaded cases.
 
 The SQL executor uses a fresh in-memory database, an authorizer, an allowed function list, a time limit and a result-row limit. Model tool output is also size-limited. Arbitrary Python execution is unavailable. This is a local research prototype. A public multi-user deployment would need authentication, isolation, resource quotas and a production security review.
 

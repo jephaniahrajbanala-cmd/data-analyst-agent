@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a14">
+  <title>Analyst Station — Data Analyst Agent</title>
+  <link rel="stylesheet" href="/assets/station.css">
+  <script src="/assets/station.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Analyst Station home">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 2 37 12v16L20 38 3 28V12Z" stroke="currentColor" stroke-width="1.5"/>
+        <path d="m8 15 12-7 12 7-12 7-12-7Zm0 6 12 7 12-7M8 26l12 7 12-7" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <span>ANALYST<span class="brand-slash"> / </span>STATION<small>DATA ANALYST AGENT</small></span>
+    </a>
+    <nav class="nav" aria-label="Workspace navigation">
+      <button data-view="overview" class="active" aria-current="page">Overview</button>
+      <button data-view="analyst">Analyst</button>
+      <button data-view="sql">SQL console</button>
+      <button data-view="evaluation">Evaluation</button>
+    </nav>
+    <div class="top-actions">
+      <span class="online"><i></i> LOCAL</span>
+      <button class="icon-button" id="settings-open" aria-label="Model settings" title="Model settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="statusline"><span><b>●</b> RESEARCH WORKSPACE</span><span id="session-status">INITIALIZING</span></div>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <div id="loading" class="loading">Initializing local workspace<span class="blink">_</span></div>
+    <section id="overview" class="view" hidden>
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="bracket">[</span> ANALYSIS MODULE <span class="bracket">]</span></div>
+          <h1>Find the signal<span class="accent">.</span></h1>
+          <p>Explore your data, interrogate the evidence, and turn raw tables into defensible insights.</p>
+          <div class="hero-actions">
+            <button class="primary" id="go-analyst">Ask the analyst <span>↗</span></button>
+            <button class="secondary" id="load-csv">↑ &nbsp; Load CSV</button>
+          </div>
+        </div>
+        <div class="art-frame" aria-label="Decorative data signal visualization">
+          <div class="art-head"><span>FIG. 01 / SIGNAL ARRAY</span><span>◈</span></div>
+          <canvas id="signal-art" aria-hidden="true"></canvas>
+          <div class="art-foot"><span>SPATIAL PROJECTION</span><span>AS / 01</span></div>
+        </div>
+      </div>
+      <div class="section-heading"><div><span class="index">01 /</span> Dataset telemetry</div>
+        <span class="micro" id="dataset-name"></span><button class="secondary small" id="reset-demo" hidden>Use demo</button></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">SIGNAL ANALYSIS</div><h2 id="chart-title">Dataset signal</h2></div>
+          <label class="select-wrap"><span class="sr-only">Chart field</span><select id="chart-field"><option value="">Default signal</option></select></label>
+        </div>
+        <p class="sub" id="chart-sub"></p>
+        <div id="chart" class="chart"></div>
+      </div>
+      <div class="lower-grid">
+        <div class="panel"><div class="panel-head"><div><div class="eyebrow">DATA INSPECTOR</div><h2>Field schema</h2></div><span class="tag" id="field-count"></span></div>
+          <div class="table-scroll"><table><thead><tr><th>Field</th><th>Type</th><th>Missing</th></tr></thead><tbody id="schema-body"></tbody></table></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><div class="eyebrow">RAW RECORDS</div><h2>Data preview</h2></div><span class="tag">FIRST 50</span></div>
+          <div class="table-scroll"><table><thead id="preview-head"></thead><tbody id="preview-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+    <section id="analyst" class="view" hidden>
+      <div class="page-title"><div class="eyebrow">02 / AGENT INTERFACE</div><h1>Analyst console<span class="accent">.</span></h1><p>Ask a question and inspect the SQL evidence behind each response.</p></div>
+      <div class="panel console-panel">
+        <div class="panel-head"><div><div class="eyebrow">CONVERSATION LOG</div><h2>Analysis session</h2></div><button class="secondary small" id="clear-history">Clear log</button></div>
+        <div id="history" class="history"></div>
+        <div class="suggestions" id="suggestions"></div>
+        <form id="ask-form">
+          <label for="question" class="micro">QUERY INPUT</label>
+          <textarea id="question" rows="3" maxlength="4000" placeholder="Ask about the active dataset…" required></textarea>
+          <div class="form-actions"><label class="check"><input id="ask-consent" type="checkbox" required> Allow hosted model to receive schema and SQL results</label>
+          <button class="primary" type="submit">Run analysis ↗</button></div>
+        </form>
+      </div>
+    </section>
+    <section id="sql" class="view" hidden>
+      <div class="page-title"><div class="eyebrow">03 / QUERY ENGINE</div><h1>SQL console<span class="accent">.</span></h1><p>Run read-only SQLite queries against the active <code>dataset</code> table.</p></div>
+      <div class="panel console-panel">
+        <form id="sql-form"><label for="sql-input" class="micro">SQL INPUT</label>
+          <textarea id="sql-input" class="code-input" rows="6" maxlength="20000" required>SELECT * FROM dataset LIMIT 20;</textarea>
+          <div class="form-actions"><span class="sub">Read-only · 200 row result limit</span><button class="primary" type="submit">Execute SQL ↗</button></div>
+        </form>
+        <div id="sql-result"></div>
+      </div>
+    </section>
+    <section id="evaluation" class="view" hidden>
+      <div class="page-title"><div class="eyebrow">04 / BENCHMARK LAB</div><h1>Evaluation lab<span class="accent">.</span></h1><p>Validate reference SQL and compare model results with known answers.</p></div>
+      <div class="panel console-panel">
+        <div class="panel-head"><div><div class="eyebrow">BENCHMARK INPUT</div><h2>Run a benchmark</h2></div><button class="secondary small" id="template-download">↓ Template</button></div>
+        <form id="eval-form">
+          <label class="micro" for="benchmark-file">BENCHMARK JSON</label><input type="file" id="benchmark-file" accept=".json,application/json" required>
+          <div class="form-grid"><label>SQL table<select id="eval-table"><option>dataset</option><option>sales</option></select></label>
+          <label>Split<select id="eval-split"><option>all</option><option>dev</option><option>heldout</option></select></label>
+          <label>Cases<input type="number" id="eval-count" min="1" max="100" value="5" required></label>
+          <label>Mode<select id="eval-mode"><option value="reference">Reference check</option><option value="live">Live model</option></select></label></div>
+          <div class="form-grid" id="price-fields" hidden>
+            <label>Input USD / million tokens<input id="input-price" type="number" min="0" step="any" placeholder="Optional"></label>
+            <label>Output USD / million tokens<input id="output-price" type="number" min="0" step="any" placeholder="Optional"></label>
+          </div>
+          <label class="check" id="eval-consent-wrap" hidden><input type="checkbox" id="eval-consent"> Allow hosted model requests for this benchmark</label>
+          <div class="form-actions"><span class="sub">Live runs may consume API quota.</span><button class="primary" type="submit">Run benchmark ↗</button></div>
+        </form>
+        <div id="eval-result"></div>
+      </div>
+    </section>
+  </main>
+  <footer><span>ANALYST STATION / RESEARCH CONSOLE</span><span>LOCAL PROCESSING · SQL READ ONLY</span></footer>
+  <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+  <dialog id="settings">
+    <form id="settings-form">
+      <div class="panel-head"><div><div class="eyebrow">CONFIGURATION</div><h2>Model connection</h2></div><button type="button" class="icon-button close" id="settings-close" aria-label="Close settings">×</button></div>
+      <label>Provider<select id="provider"></select></label>
+      <label>Model ID<input id="model" placeholder="Provider model ID"></label>
+      <label>API key<input id="api-key" type="password" autocomplete="off" placeholder="Optional if environment key is set"></label>
+      <p class="sub" id="key-hint"></p>
+      <label>Business definitions<textarea id="business-context" rows="3" maxlength="4000" placeholder="Describe field meanings and units…"></textarea></label>
+      <p class="sub">Keys stay in this browser session. Hosted requests may include query results.</p>
+      <button class="primary" type="submit">Save settings ↗</button>
+    </form>
+  </dialog>
+</body>
+</html>
