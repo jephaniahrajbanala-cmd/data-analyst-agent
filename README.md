@@ -4,22 +4,26 @@ A research workspace for asking questions about CSV datasets, inspecting the SQL
 
 ## Start Analyst Station
 
+The primary interface runs in Streamlit with a dark retro-futuristic theme, ASCII signal artwork, interactive charts and a control panel.
+
 Use Python 3.11 or newer. From the repository root in Windows PowerShell
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
+.\.venv\Scripts\python.exe -m streamlit run dashboard.py
+```
+
+Open the local URL printed by Streamlit. On macOS or Linux, use `.venv/bin/python` in place of the Windows executable.
+
+An optional standalone web interface is also available
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
 .\.venv\Scripts\python.exe web_app.py
 ```
 
-Open **http://127.0.0.1:8000** in your browser. The interface uses a custom retro-futuristic design with a signal projection, interactive charts and a local research console. On macOS or Linux, use `.venv/bin/python`.
-
-The original Streamlit dashboard remains available as an alternative
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
-.\.venv\Scripts\python.exe -m streamlit run dashboard.py
-```
+The standalone interface opens at http://127.0.0.1:8000.
 
 ## Explore the workspace
 
@@ -32,14 +36,14 @@ Local profiling and SQL need no API key. The demo is synthetic. Uploaded data an
 
 ## Connect a model
 
-Open the settings button and select NVIDIA, OpenAI, Gemini or Anthropic. NVIDIA has a default model ID. Other providers require a model ID supporting tool calling through the provider's compatible endpoint. Availability and quotas depend on the account. Enter the key in the password field or set the corresponding environment variable before starting Analyst Station
+Select NVIDIA, OpenAI, Gemini or Anthropic in the Streamlit control panel. In the standalone interface, use the settings button. NVIDIA has a default model ID. Other providers require a model ID supporting tool calling through the provider's compatible endpoint. Availability and quotas depend on the account. Enter the key in the password field or set the corresponding environment variable before starting Analyst Station
 
 ```powershell
 $env:NVIDIA_API_KEY = "your-key"
-.\.venv\Scripts\python.exe web_app.py
+.\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
-Other variables are `OPENAI_API_KEY`, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Keys entered in Analyst Station remain in browser memory until the page is refreshed and are excluded from reports. Never commit keys. Hosted calls may incur charges or consume quota.
+Other variables are `OPENAI_API_KEY`, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Keys entered in the interface are kept in the active session and excluded from reports. Never commit keys. Hosted calls may incur charges or consume quota.
 
 ## Benchmark format
 

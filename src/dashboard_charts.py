@@ -3,19 +3,19 @@ import pandas as pd
 import plotly.graph_objects as go
 from pandas.api.types import is_numeric_dtype
 
-COLORS = ["#2dd4bf", "#818cf8", "#38bdf8", "#f59e0b"]
+COLORS = ["#c8f18b", "#92c965", "#e4bf73", "#8db5a1"]
 
 
 def style_chart(figure, title=None):
     figure.update_layout(
-        title=title, template="plotly_white", colorway=COLORS,
+        title=title, template="plotly_dark", colorway=COLORS,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=24, r=20, t=42 if title else 20, b=24),
-        font=dict(family="Inter, Segoe UI, sans-serif", color="#334155"),
+        font=dict(family="Consolas, Segoe UI, monospace", color="#c0cfb7"),
         height=330, hovermode="closest",
     )
     figure.update_xaxes(showgrid=False, automargin=True)
-    figure.update_yaxes(gridcolor="#e2e8f0", automargin=True)
+    figure.update_yaxes(gridcolor="#344a38", automargin=True)
     return figure
 
 

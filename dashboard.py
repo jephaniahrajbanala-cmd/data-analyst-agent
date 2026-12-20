@@ -19,17 +19,17 @@ from src.providers import ChatClient, PROVIDERS, ProviderError
 from src.sql_executor import execute_readonly_query
 from src.workspace import dataset_id, demo_data, load_csv_bytes, profile
 
-st.set_page_config(page_title="Data Analyst Studio", page_icon="◈", layout="wide")
+st.set_page_config(page_title="Analyst Station", page_icon="◈", layout="wide", initial_sidebar_state="auto")
 st.markdown(CSS, unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown("## ◈ Analyst Studio")
-    st.caption("Research workspace")
+    st.markdown('<div class="station-brand"><span class="mark">◈</span><div><strong>ANALYST / STATION</strong><small>CONTROL PANEL</small></div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="station-kicker">01 / DATA SOURCE</div>', unsafe_allow_html=True)
     st.divider()
     source = st.radio("Data source", ["Demo sales data", "Upload CSV"])
     upload = st.file_uploader("CSV · UTF-8, up to 50 MB", type=["csv"]) if source == "Upload CSV" else None
     st.divider()
-    st.markdown("### Model connection")
+    st.markdown('<div class="station-kicker">02 / MODEL CONNECTION</div>', unsafe_allow_html=True)
     provider = st.selectbox("Provider", list(PROVIDERS), format_func=str.title)
     config = PROVIDERS[provider]
     model = st.text_input("Model ID", value=config.default_model or "", key="model_" + provider,
@@ -69,22 +69,48 @@ numeric = [str(c) for c in data.columns if is_numeric_dtype(data[c]) and not pd.
 missing = int(data.isna().sum().sum())
 completeness = 100 * (1 - missing / data.size)
 
-st.markdown("""<div class="hero"><div class="eyebrow">DATA ANALYST STUDIO</div>
-<h1>Explore data with evidence.</h1><p>Inspect your dataset, ask questions, review the SQL behind answers
-and evaluate model performance in one workspace.</p></div>""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="station-mast"><div class="station-brand"><span class="mark">◈</span>'
+    '<div><strong>ANALYST / STATION</strong><small>DATA ANALYST AGENT</small></div></div>'
+    '<span class="station-status">LOCAL ENGINE</span></div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="station-hero"><div class="station-hero-copy">'
+    '<div class="station-eyebrow">[ ANALYSIS MODULE ]</div>'
+    '<h1>Find the signal<span>.</span></h1>'
+    '<p>Explore your data, interrogate the evidence, and turn raw tables into defensible insights.</p>'
+    '</div><div class="station-art" aria-label="Decorative ASCII signal projection">'
+    '<div class="station-art-caption"><span>FIG. 01 / SIGNAL ARRAY</span><span>◈</span></div>'
+    '<div class="station-signal"></div>'
+    '<div class="station-art-caption"><span>SPATIAL PROJECTION</span><span>AS / 01</span></div>'
+    '</div></div>', unsafe_allow_html=True,
+)
+
+
 def stat(label, value, detail):
-    return f'<div class="stat"><div class="label">{escape(label)}</div><div class="value">{escape(str(value))}</div><div class="detail">{escape(detail)}</div></div>'
-st.markdown('<div class="stats">' + "".join([
-    stat("Rows", f"{len(data):,}", "Records in dataset"),
-    stat("Columns", len(data.columns), "Available fields"),
+    return (f'<div class="station-stat"><div class="station-label">{escape(label)}</div>'
+            f'<div class="station-value">{escape(str(value))}</div>'
+            f'<div class="station-detail">{escape(detail)}</div></div>')
+
+
+st.markdown(
+    '<div class="station-section"><div><span class="station-eyebrow">01 /</span>'
+    '<strong>Dataset telemetry</strong></div><span class="station-dataset">'
+    + escape(name) + ' · ' + escape(digest[:8].upper()) + '</span></div>',
+    unsafe_allow_html=True,
+)
+st.markdown('<div class="station-stats">' + "".join([
+    stat("Records", f"{len(data):,}", "Row count"),
+    stat("Fields", len(data.columns), "Schema width"),
     stat("Numeric", len(numeric), "Numeric fields"),
     stat("Completeness", f"{completeness:.1f}%", "Nonmissing cells"),
 ]) + "</div>", unsafe_allow_html=True)
-st.caption("Active dataset · " + name + "  |  SQL table · dataset  |  SHA-256 · " + digest[:12])
 
 overview, ask, sql_tab, evaluation = st.tabs(["Dataset overview", "Ask analyst", "SQL workbench", "Evaluation"])
 
 with overview:
+    st.markdown('<div class="station-kicker">02 / DATA INSPECTOR</div>', unsafe_allow_html=True)
     st.subheader("Dataset overview")
     st.markdown('<p class="section-note">Review the schema and distributions before asking questions.</p>', unsafe_allow_html=True)
     left, right = st.columns([1.05, 1])
@@ -93,7 +119,11 @@ with overview:
         st.dataframe(stats, hide_index=True, width="stretch", height=330)
     with right:
         st.markdown("#### Distribution")
-        column = st.selectbox("Explore column", list(data.columns), key="profile_" + identity)
+        fields = list(data.columns)
+        preferred = "product" if source == "Demo sales data" else next(
+            (c for c in fields if not is_numeric_dtype(data[c])), fields[0]
+        )
+        column = st.selectbox("Explore column", fields, index=fields.index(preferred), key="profile_" + identity)
         st.plotly_chart(profile_chart(data, column), width="stretch")
     with st.expander("Data preview", expanded=True):
         st.dataframe(data.head(200), hide_index=True, width="stretch")
