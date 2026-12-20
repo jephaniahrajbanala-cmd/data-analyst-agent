@@ -44,7 +44,9 @@ class EvaluationTests(unittest.TestCase):
         client.complete.return_value = {"choices": [{"message": {"content": "No churn column."}}]}
         case = {"id": "churn", "question": "Churn?", "expected_rows": None}
         record = evaluate_case(pd.DataFrame({"quantity": [1]}), case, client=client)
-        self.assertTrue(record["result_correct"])
+        self.assertIsNone(record["result_correct"])
+        self.assertTrue(record["review_required"])
+        self.assertTrue(record["no_successful_sql"])
         self.assertIsNone(record["rows"])
 
     def test_missing_usage_does_not_estimate_cost(self):

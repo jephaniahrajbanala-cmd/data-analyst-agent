@@ -164,5 +164,23 @@ using trusted SQL independently of the model. To intentionally rebuild the same
 file, use `python -m src.build_large_benchmark --force`.
 
 The offline reference check validates benchmark wiring. Live result accuracy
-measures the last successful SQL result. Unsupported cases check for no successful
-query. Review answer text separately.
+measures the last successful SQL result. Unsupported cases require review of the
+answer text. SQL activity is reported as a diagnostic only.
+
+
+## Reviewing unsupported answers
+
+A model may run a query and then correctly explain why the requested information
+is unavailable. Conversely, a model can give an unsupported answer without running
+SQL. Scoring version `evidence-v2` reports SQL result accuracy for answerable
+questions and flags unsupported responses for human review. The no-successful-SQL
+rate is diagnostic, not an abstention accuracy score.
+
+Re-score an older saved report without making API calls:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.audit_report reports/large_nvidia_smoke.json --benchmark benchmarks/sales_100k_v1.json --output reports/large_nvidia_rescored.json
+```
+
+The original report remains unchanged. Review each flagged answer for a clear
+statement of missing information and no unsupported claim.

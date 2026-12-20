@@ -43,14 +43,17 @@ def rows_match(actual, expected, *, unordered=False) -> bool:
 
 def evaluate_case(data, case, *, client=None, input_price=None, output_price=None):
     start = time.monotonic()
+    expected = case["expected_rows"]
     record = {
         "id": case["id"], "question": case["question"], "category": case.get("category", "general"),
-        "split": case.get("split", "dev"), "result_correct": False,
+        "split": case.get("split", "dev"), "answerable": expected is not None,
+        "result_correct": False if expected is not None else None,
+        "review_required": client is not None and expected is None,
+        "no_successful_sql": None,
         "sql_attempts": 0, "sql_failures": 0, "usage": {}, "usage_complete": False, "estimated_cost_usd": None,
         "sql": None, "rows": None, "answer": None, "error": None,
     }
     try:
-        expected = case["expected_rows"]
         if client is None:
             if expected is None:
                 rows, truncated = None, False
@@ -78,8 +81,8 @@ def evaluate_case(data, case, *, client=None, input_price=None, output_price=Non
                 ) / 1_000_000
         record["rows"] = rows
         if expected is None:
-            # This measures absence of a successful query, not the quality of the explanation.
-            record["result_correct"] = rows is None
+            # SQL activity alone cannot determine whether an unsupported answer is correct.
+            record["no_successful_sql"] = rows is None
         elif rows is not None and not truncated:
             record["result_correct"] = rows_match(rows, expected, unordered=case.get("unordered", False))
     except (ValueError, ProviderError) as exc:
@@ -97,21 +100,36 @@ def run_evaluation(data, benchmark, *, client=None, input_price=None, output_pri
         evaluate_case(data, case, client=client, input_price=input_price, output_price=output_price)
         for case in benchmark["cases"]
     ]
+    return summarize_records(records, benchmark["version"], "live" if client is not None else "reference_check")
+
+
+def summarize_records(records, benchmark_version, mode):
     attempts = sum(r["sql_attempts"] for r in records)
     failures = sum(r["sql_failures"] for r in records)
+    answerable = [r for r in records if r["answerable"]]
+    unsupported = [r for r in records if not r["answerable"]]
     categories = {}
     for record in records:
         group = categories.setdefault(record["category"], [])
-        group.append(record["result_correct"])
+        if record["result_correct"] is not None:
+            group.append(record["result_correct"])
     costs = [r["estimated_cost_usd"] for r in records]
+    observed = [r for r in unsupported if r.get("no_successful_sql") is not None and not r.get("error")]
     return {
-        "mode": "live" if client is not None else "reference_check",
-        "benchmark": benchmark["version"],
-        "cases": len(records),
-        "result_accuracy": sum(r["result_correct"] for r in records) / len(records) if records else None,
+        "scoring_version": "evidence-v2",
+        "mode": mode, "benchmark": benchmark_version, "cases": len(records),
+        "answerable_cases": len(answerable), "unsupported_cases": len(unsupported),
+        "unsupported_review_required": sum(bool(r.get("review_required")) for r in unsupported),
+        "unsupported_no_successful_sql_rate": (
+            sum(r["no_successful_sql"] for r in observed) / len(observed) if observed else None
+        ),
+        "result_accuracy": (
+            sum(r["result_correct"] is True for r in answerable) / len(answerable) if answerable else None
+        ),
         "sql_request_success_rate": (attempts - failures) / attempts if attempts else None,
         "mean_latency_ms": round(sum(r["latency_ms"] for r in records) / len(records), 2) if records else None,
-        "category_accuracy": {name: sum(values) / len(values) for name, values in categories.items()},
+        "category_accuracy": {name: sum(values) / len(values) if values else None
+                              for name, values in categories.items()},
         "estimated_total_cost_usd": sum(costs) if costs and all(c is not None for c in costs) else None,
         "records": records,
     }
