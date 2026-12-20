@@ -48,3 +48,15 @@ business definition or input data is correct.
 
 `src/sql_analysis.py` owns the temporary database and query. The CLI exits with
 status 2 if verification fails or the totals disagree.
+
+## Read-only SQL executor
+
+`src/sql_executor.py` loads a DataFrame into a fresh in-memory SQLite database
+and executes one query. It restricts reads to the sales table and allows a limited
+set of functions. It returns column names, rows, truncation status and elapsed
+query time. The default limit is 200 rows and 2 seconds. Loading the DataFrame is
+outside that time limit. This is a local prototype, not a hardened sandbox for
+untrusted multi-user workloads. Arbitrary Python execution is unsupported.
+
+The revenue cross-check now uses the executor. Tests cover valid queries, rejected
+writes and access attempts, timeouts and result truncation.
