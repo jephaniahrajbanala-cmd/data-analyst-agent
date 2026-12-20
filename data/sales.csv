@@ -1,0 +1,7 @@
+order_id,date,product,quantity,unit_price,unit_cost,customer_id,segment
+101,2026-01-05,Laptop,2,50000,40000,C001,Enterprise
+102,2026-01-06,Phone,3,20000,15000,C002,Consumer
+103,2026-02-10,Tablet,1,15000,10000,C003,Consumer
+104,2026-02-14,Laptop,1,50000,40000,C001,Enterprise
+105,2026-03-02,Phone,2,20000,15000,C004,Small Business
+106,2026-03-11,Tablet,4,15000,10000,C005,Small Business
