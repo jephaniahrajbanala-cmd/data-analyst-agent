@@ -1,0 +1,140 @@
+"""Evaluate SQL evidence against a small, versioned sales benchmark."""
+import argparse
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import time
+
+from src.agent import run_agent
+from src.data_loader import load_sales_data
+from src.providers import ChatClient, PROVIDERS, ProviderError
+from src.sql_executor import execute_readonly_query
+
+ROOT = Path(__file__).resolve().parent.parent
+DATASET = ROOT / "data" / "sales.csv"
+BENCHMARK = ROOT / "benchmarks" / "sales_v1.json"
+
+
+def values_match(actual, expected) -> bool:
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        return math.isclose(actual, expected, rel_tol=1e-6, abs_tol=1e-6)
+    return actual == expected
+
+
+def rows_match(actual, expected, *, unordered=False) -> bool:
+    def same_row(left, right):
+        return len(left) == len(right) and all(values_match(a, b) for a, b in zip(left, right))
+
+    if len(actual) != len(expected):
+        return False
+    if not unordered:
+        return all(same_row(a, b) for a, b in zip(actual, expected))
+    remaining = list(expected)
+    for row in actual:
+        for index, target in enumerate(remaining):
+            if same_row(row, target):
+                remaining.pop(index)
+                break
+        else:
+            return False
+    return True
+
+
+def evaluate_case(data, case, *, client=None, input_price=None, output_price=None):
+    start = time.monotonic()
+    record = {
+        "id": case["id"], "question": case["question"], "result_correct": False,
+        "sql_attempts": 0, "sql_failures": 0, "usage": {}, "usage_complete": False, "estimated_cost_usd": None,
+        "sql": None, "rows": None, "answer": None, "error": None,
+    }
+    try:
+        expected = case["expected_rows"]
+        if client is None:
+            if expected is None:
+                rows, truncated = None, False
+            else:
+                result = execute_readonly_query(data, case["reference_sql"])
+                rows, truncated = result.rows, result.truncated
+                record["sql"] = case["reference_sql"]
+                record["sql_attempts"] = 1
+        else:
+            result = run_agent(data, case["question"], client)
+            record["answer"] = result.answer
+            record["usage"] = result.usage
+            record["usage_complete"] = result.usage_complete
+            record["sql_attempts"] = result.sql_attempts
+            record["sql_failures"] = result.sql_failures
+            last = result.evidence[-1] if result.evidence else None
+            rows = last["rows"] if last else None
+            truncated = last["truncated"] if last else False
+            if last:
+                record["sql"] = last["sql"]
+            if input_price is not None and output_price is not None and result.usage_complete:
+                record["estimated_cost_usd"] = (
+                    result.usage.get("prompt_tokens", 0) * input_price
+                    + result.usage.get("completion_tokens", 0) * output_price
+                ) / 1_000_000
+        record["rows"] = rows
+        if expected is None:
+            # This measures absence of a successful query, not the quality of the explanation.
+            record["result_correct"] = rows is None
+        elif rows is not None and not truncated:
+            record["result_correct"] = rows_match(rows, expected, unordered=case.get("unordered", False))
+    except (ValueError, ProviderError) as exc:
+        record["error"] = str(exc)
+    record["latency_ms"] = round((time.monotonic() - start) * 1000, 2)
+    return record
+
+
+def run_evaluation(data, benchmark, *, client=None, input_price=None, output_price=None):
+    if (input_price is None) != (output_price is None):
+        raise ValueError("Provide both input and output prices, or neither")
+    if input_price is not None and (not math.isfinite(input_price) or not math.isfinite(output_price) or input_price < 0 or output_price < 0):
+        raise ValueError("Token prices must be nonnegative")
+    records = [
+        evaluate_case(data, case, client=client, input_price=input_price, output_price=output_price)
+        for case in benchmark["cases"]
+    ]
+    attempts = sum(r["sql_attempts"] for r in records)
+    failures = sum(r["sql_failures"] for r in records)
+    return {
+        "mode": "live" if client is not None else "reference_check",
+        "benchmark": benchmark["version"],
+        "cases": len(records),
+        "result_accuracy": sum(r["result_correct"] for r in records) / len(records) if records else None,
+        "sql_request_success_rate": (attempts - failures) / attempts if attempts else None,
+        "records": records,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="Use the hosted API; may incur charges")
+    parser.add_argument("--provider", choices=PROVIDERS, default="nvidia")
+    parser.add_argument("--model")
+    parser.add_argument("--input-price", type=float, help="USD per million input tokens")
+    parser.add_argument("--output-price", type=float, help="USD per million output tokens")
+    parser.add_argument("--output", type=Path, help="Optional local JSON report path")
+    args = parser.parse_args()
+    try:
+        benchmark = json.loads(BENCHMARK.read_text(encoding="utf-8"))
+        client = ChatClient(args.provider, args.model) if args.live else None
+        report = run_evaluation(
+            load_sales_data(DATASET), benchmark, client=client,
+            input_price=args.input_price, output_price=args.output_price,
+        )
+        report["dataset_sha256"] = sha256(DATASET.read_bytes()).hexdigest()
+        report["provider"] = args.provider if args.live else None
+        report["model"] = client.model if client else None
+        text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text + "\n", encoding="utf-8")
+        print(text)
+    except (OSError, ValueError, ProviderError) as exc:
+        parser.exit(1, f"Evaluation error: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

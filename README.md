@@ -99,3 +99,29 @@ is for prototyping, research and testing. See its terms before production use.
 tool loop and records evidence, token usage and latency. The answer is generated
 from tool results but is not yet independently verified. Tests use mocked API
 responses and do not make paid calls.
+
+## Evaluation
+
+The five development questions in `benchmarks/sales_v1.json` use the bundled
+sales CSV. Expected rows were calculated independently. Check the reference SQL
+without making API calls:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate
+```
+
+To evaluate a hosted model, explicitly enable live calls:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate --live --provider nvidia --output reports/nvidia.json
+```
+
+Live evaluation may consume API quota or incur charges. Optional
+`--input-price` and `--output-price` are USD per million tokens and produce
+an estimated cost from reported token usage. Without both prices, cost is null.
+
+Result accuracy compares the last successful SQL result with expected rows.
+For unsupported questions it checks for no successful SQL result, which is a
+proxy for abstention. SQL request success counts rejected requests as failures.
+The report includes answer text for review, but does not score prose or charts.
+The benchmark is a development fixture and is too small for a final claim.

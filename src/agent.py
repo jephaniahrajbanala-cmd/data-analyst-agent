@@ -15,6 +15,9 @@ class AgentResult:
     evidence: list[dict]
     usage: dict[str, int]
     elapsed_ms: float
+    sql_attempts: int = 0
+    sql_failures: int = 0
+    usage_complete: bool = False
 
 
 def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int = 3) -> AgentResult:
@@ -24,7 +27,9 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
     messages = build_agent_messages(data, question)
     tools = [{"type": "function", "function": SQL_TOOL}]
     evidence = []
+    sql_attempts = sql_failures = 0
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
+    usage_complete = True
     start = time.monotonic()
 
     for turn in range(max_tool_rounds + 1):
@@ -32,11 +37,14 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
         if not isinstance(response, dict):
             raise ProviderError("Unexpected provider response")
         reported_usage = response.get("usage") or {}
-        if isinstance(reported_usage, dict):
-            for key in usage:
-                value = reported_usage.get(key)
-                if isinstance(value, int) and value >= 0:
-                    usage[key] += value
+        if not isinstance(reported_usage, dict):
+            reported_usage = {}
+        for key in usage:
+            value = reported_usage.get(key)
+            if isinstance(value, int) and value >= 0:
+                usage[key] += value
+            else:
+                usage_complete = False
         try:
             choice = response["choices"][0]
             message = choice["message"]
@@ -52,7 +60,7 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
             answer = message.get("content")
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError("Model returned no answer or tool call")
-            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2))
+            return AgentResult(answer, evidence, usage, round((time.monotonic() - start) * 1000, 2), sql_attempts, sql_failures, usage_complete)
 
         if turn == max_tool_rounds or not isinstance(calls, list) or len(calls) > 4:
             raise ProviderError("Model exceeded the tool-call limit")
@@ -70,11 +78,15 @@ def run_agent(data: pd.DataFrame, question: str, client, *, max_tool_rounds: int
                     raise KeyError("id")
             except (KeyError, TypeError) as exc:
                 raise ProviderError("Malformed tool call") from exc
+            if name == "run_sql":
+                sql_attempts += 1
             try:
                 result = run_sql_tool(data, name, arguments)
                 evidence.append(result)
                 payload = result
             except ValueError as exc:
+                if name == "run_sql":
+                    sql_failures += 1
                 payload = {"error": str(exc)}
             messages.append({
                 "role": "tool", "tool_call_id": call_id,

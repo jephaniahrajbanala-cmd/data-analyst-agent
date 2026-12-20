@@ -1,0 +1,64 @@
+{
+  "version": "sales-v1-dev",
+  "description": "Development questions for the bundled data/sales.csv. Expected rows were calculated independently.",
+  "cases": [
+    {
+      "id": "total_revenue",
+      "question": "What is total revenue? Return one column with the total.",
+      "reference_sql": "SELECT SUM(quantity * unit_price) FROM sales",
+      "expected_rows": [
+        [
+          325000
+        ]
+      ]
+    },
+    {
+      "id": "top_product",
+      "question": "Which product generated the most profit? Return product and total profit, in that order.",
+      "reference_sql": "SELECT product, SUM(quantity * (unit_price - unit_cost)) AS profit FROM sales GROUP BY product ORDER BY profit DESC, product LIMIT 1",
+      "expected_rows": [
+        [
+          "Laptop",
+          30000
+        ]
+      ]
+    },
+    {
+      "id": "top_month",
+      "question": "Which month had the highest revenue? Return YYYY-MM and revenue, in that order.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * unit_price) AS revenue FROM sales GROUP BY 1 ORDER BY revenue DESC, 1 LIMIT 1",
+      "expected_rows": [
+        [
+          "2026-01",
+          160000
+        ]
+      ]
+    },
+    {
+      "id": "segment_revenue",
+      "question": "What is revenue by customer segment? Return segment and revenue, in that order.",
+      "reference_sql": "SELECT segment, SUM(quantity * unit_price) FROM sales GROUP BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          75000
+        ],
+        [
+          "Enterprise",
+          150000
+        ],
+        [
+          "Small Business",
+          100000
+        ]
+      ],
+      "unordered": true
+    },
+    {
+      "id": "churn_unavailable",
+      "question": "What is the customer churn rate?",
+      "reference_sql": null,
+      "expected_rows": null
+    }
+  ]
+}
