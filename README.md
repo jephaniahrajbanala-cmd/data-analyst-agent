@@ -75,7 +75,7 @@ data, so review what is sent before enabling an external API.
 
 ## Hosted model providers
 
-The CLI defaults to NVIDIA NIM. Hosted options are `nvidia`, `openai`,
+The CLI defaults to NVIDIA NIM model `nvidia/nemotron-3.5-lightning-30b-a3b`. Override it with `--model` if availability changes. Hosted options are `nvidia`, `openai`,
 `gemini` and `anthropic`. OpenAI, Gemini and Claude require a model ID via
 `--model`. Gemini and Claude use their OpenAI-compatible chat endpoints, which
 have feature limitations. Model availability and tool support vary.

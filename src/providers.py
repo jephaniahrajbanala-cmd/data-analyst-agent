@@ -16,7 +16,7 @@ class ProviderConfig:
 PROVIDERS = {
     "nvidia": ProviderConfig(
         "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
-        "meta/llama-3.3-70b-instruct",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
     ),
     "openai": ProviderConfig("https://api.openai.com/v1", "OPENAI_API_KEY"),
     "gemini": ProviderConfig(
@@ -62,6 +62,13 @@ class ChatClient:
             with urlopen(request, timeout=60) as response:
                 return json.load(response)
         except HTTPError as exc:
+            exc.close()
+            if exc.code == 410:
+                raise ProviderError(
+                    "Provider returned HTTP 410 (Gone). The selected model may be "
+                    "retired or unavailable for this account. Check the provider "
+                    "catalog and try another --model."
+                ) from exc
             raise ProviderError(f"Provider returned HTTP {exc.code}") from exc
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderError("Could not reach the provider") from exc

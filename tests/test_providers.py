@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -35,7 +36,14 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(client.complete([{"role": "user", "content": "Hi"}])["choices"][0]["message"]["content"], "Hello")
         request = open_url.call_args.args[0]
         self.assertEqual(request.full_url, "https://integrate.api.nvidia.com/v1/chat/completions")
-        self.assertEqual(json.loads(request.data)["model"], "meta/llama-3.3-70b-instruct")
+        self.assertEqual(json.loads(request.data)["model"], "nvidia/nemotron-3.5-lightning-30b-a3b")
+
+    @patch.dict(os.environ, {"NVIDIA_API_KEY": "test-key"})
+    @patch("src.providers.urlopen")
+    def test_gone_error_suggests_model_change(self, open_url):
+        open_url.side_effect = HTTPError("https://example.com", 410, "Gone", {}, None)
+        with self.assertRaisesRegex(ProviderError, "410.*--model"):
+            ChatClient("nvidia").complete([{"role": "user", "content": "Hi"}])
 
     def test_tool_loop_uses_actual_result(self):
         client = MagicMock()
