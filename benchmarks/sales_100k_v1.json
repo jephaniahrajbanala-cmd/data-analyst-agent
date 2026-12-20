@@ -1,0 +1,952 @@
+{
+  "version": "sales-100k-v1",
+  "dataset_sha256": "89d72da23c572041f13edf06ab924ce8998b4434a2e420bb2387752cd55724bc",
+  "description": "Synthetic sales benchmark. Held-out questions are for final evaluation.",
+  "cases": [
+    {
+      "id": "revenue",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "What is total revenue? Return one total.",
+      "reference_sql": "SELECT SUM(quantity * unit_price) FROM sales",
+      "expected_rows": [
+        [
+          3208119700
+        ]
+      ]
+    },
+    {
+      "id": "profit",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "What is total profit? Return one total.",
+      "reference_sql": "SELECT SUM(quantity * (unit_price - unit_cost)) FROM sales",
+      "expected_rows": [
+        [
+          855053100
+        ]
+      ]
+    },
+    {
+      "id": "units",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "How many units were sold? Return one total.",
+      "reference_sql": "SELECT SUM(quantity) FROM sales",
+      "expected_rows": [
+        [
+          232135
+        ]
+      ]
+    },
+    {
+      "id": "orders",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "How many orders are there? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM sales",
+      "expected_rows": [
+        [
+          100000
+        ]
+      ]
+    },
+    {
+      "id": "avg_order",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "What is average revenue per order? Return one value.",
+      "reference_sql": "SELECT AVG(quantity * unit_price) FROM sales",
+      "expected_rows": [
+        [
+          32081.197
+        ]
+      ]
+    },
+    {
+      "id": "avg_price",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "What is the unweighted average unit price across rows?",
+      "reference_sql": "SELECT AVG(unit_price) FROM sales",
+      "expected_rows": [
+        [
+          13739.851
+        ]
+      ]
+    },
+    {
+      "id": "max_order",
+      "category": "revenue_profit",
+      "split": "dev",
+      "question": "What was the maximum order revenue? Return one value.",
+      "reference_sql": "SELECT MAX(quantity * unit_price) FROM sales",
+      "expected_rows": [
+        [
+          500000
+        ]
+      ]
+    },
+    {
+      "id": "min_order",
+      "category": "revenue_profit",
+      "split": "heldout",
+      "question": "What was the minimum order revenue? Return one value.",
+      "reference_sql": "SELECT MIN(quantity * unit_price) FROM sales",
+      "expected_rows": [
+        [
+          1200
+        ]
+      ]
+    },
+    {
+      "id": "cost",
+      "category": "revenue_profit",
+      "split": "heldout",
+      "question": "What was total cost of goods sold? Return one value.",
+      "reference_sql": "SELECT SUM(quantity * unit_cost) FROM sales",
+      "expected_rows": [
+        [
+          2353066600
+        ]
+      ]
+    },
+    {
+      "id": "consumer_profit",
+      "category": "revenue_profit",
+      "split": "heldout",
+      "question": "What was total profit for Consumer? Return one value.",
+      "reference_sql": "SELECT SUM(quantity * (unit_price - unit_cost)) FROM sales WHERE segment='Consumer'",
+      "expected_rows": [
+        [
+          341594900
+        ]
+      ]
+    },
+    {
+      "id": "top_revenue_product",
+      "category": "products",
+      "split": "dev",
+      "question": "Which product had the highest revenue? Return product and revenue.",
+      "reference_sql": "SELECT product, SUM(quantity * unit_price) AS v FROM sales GROUP BY product ORDER BY v DESC, product LIMIT 1",
+      "expected_rows": [
+        [
+          "Laptop",
+          1347400000
+        ]
+      ]
+    },
+    {
+      "id": "top_profit_product",
+      "category": "products",
+      "split": "dev",
+      "question": "Which product had the highest profit? Return product and profit.",
+      "reference_sql": "SELECT product, SUM(quantity * (unit_price - unit_cost)) AS v FROM sales GROUP BY product ORDER BY v DESC, product LIMIT 1",
+      "expected_rows": [
+        [
+          "Laptop",
+          269480000
+        ]
+      ]
+    },
+    {
+      "id": "top_units_product",
+      "category": "products",
+      "split": "dev",
+      "question": "Which product sold the most units? Return product and units.",
+      "reference_sql": "SELECT product, SUM(quantity) AS v FROM sales GROUP BY product ORDER BY v DESC, product LIMIT 1",
+      "expected_rows": [
+        [
+          "Laptop",
+          26948
+        ]
+      ]
+    },
+    {
+      "id": "bottom_revenue_product",
+      "category": "products",
+      "split": "dev",
+      "question": "Which product had the lowest revenue? Return product and revenue.",
+      "reference_sql": "SELECT product, SUM(quantity * unit_price) AS v FROM sales GROUP BY product ORDER BY v, product LIMIT 1",
+      "expected_rows": [
+        [
+          "Mouse",
+          30438000
+        ]
+      ]
+    },
+    {
+      "id": "top3_profit",
+      "category": "products",
+      "split": "dev",
+      "question": "Return the top 3 products by profit, with product then profit, descending by profit.",
+      "reference_sql": "SELECT product, SUM(quantity * (unit_price - unit_cost)) AS v FROM sales GROUP BY product ORDER BY v DESC, product LIMIT 3",
+      "expected_rows": [
+        [
+          "Laptop",
+          269480000
+        ],
+        [
+          "Phone",
+          126775000
+        ],
+        [
+          "Monitor",
+          123282000
+        ]
+      ]
+    },
+    {
+      "id": "top3_units",
+      "category": "products",
+      "split": "dev",
+      "question": "Return the top 3 products by units, with product then units, descending by units.",
+      "reference_sql": "SELECT product, SUM(quantity) AS v FROM sales GROUP BY product ORDER BY v DESC, product LIMIT 3",
+      "expected_rows": [
+        [
+          "Laptop",
+          26948
+        ],
+        [
+          "Mouse",
+          25365
+        ],
+        [
+          "Phone",
+          25355
+        ]
+      ]
+    },
+    {
+      "id": "phone_revenue",
+      "category": "products",
+      "split": "heldout",
+      "question": "What was total Phone revenue? Return one value.",
+      "reference_sql": "SELECT SUM(quantity * unit_price) FROM sales WHERE product='Phone'",
+      "expected_rows": [
+        [
+          507100000
+        ]
+      ]
+    },
+    {
+      "id": "laptop_orders",
+      "category": "products",
+      "split": "heldout",
+      "question": "How many orders contained Laptop? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM sales WHERE product='Laptop'",
+      "expected_rows": [
+        [
+          11477
+        ]
+      ]
+    },
+    {
+      "id": "best_month",
+      "category": "time",
+      "split": "dev",
+      "question": "Which month had the highest revenue? Return YYYY-MM and revenue.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * unit_price) AS v FROM sales GROUP BY 1 ORDER BY v DESC, 1 LIMIT 1",
+      "expected_rows": [
+        [
+          "2026-12",
+          271637500
+        ]
+      ]
+    },
+    {
+      "id": "worst_month",
+      "category": "time",
+      "split": "dev",
+      "question": "Which month had the lowest revenue? Return YYYY-MM and revenue.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * unit_price) AS v FROM sales GROUP BY 1 ORDER BY v, 1 LIMIT 1",
+      "expected_rows": [
+        [
+          "2025-01",
+          60280300
+        ]
+      ]
+    },
+    {
+      "id": "monthly_revenue_2025",
+      "category": "time",
+      "split": "dev",
+      "question": "Return month YYYY-MM and revenue for 2025, ordered by month.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * unit_price) FROM sales WHERE substr(date, 1, 4)='2025' GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2025-01",
+          60280300
+        ],
+        [
+          "2025-02",
+          62725000
+        ],
+        [
+          "2025-03",
+          66475200
+        ],
+        [
+          "2025-04",
+          75645300
+        ],
+        [
+          "2025-05",
+          85231200
+        ],
+        [
+          "2025-06",
+          89855000
+        ],
+        [
+          "2025-07",
+          85320900
+        ],
+        [
+          "2025-08",
+          98359200
+        ],
+        [
+          "2025-09",
+          100662200
+        ],
+        [
+          "2025-10",
+          115057300
+        ],
+        [
+          "2025-11",
+          166481100
+        ],
+        [
+          "2025-12",
+          174468300
+        ]
+      ]
+    },
+    {
+      "id": "monthly_profit_2026",
+      "category": "time",
+      "split": "dev",
+      "question": "Return month YYYY-MM and profit for 2026, ordered by month.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * (unit_price - unit_cost)) FROM sales WHERE substr(date, 1, 4)='2026' GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2026-01",
+          32902000
+        ],
+        [
+          "2026-02",
+          34965800
+        ],
+        [
+          "2026-03",
+          35349100
+        ],
+        [
+          "2026-04",
+          38266200
+        ],
+        [
+          "2026-05",
+          40069100
+        ],
+        [
+          "2026-06",
+          41167300
+        ],
+        [
+          "2026-07",
+          41026800
+        ],
+        [
+          "2026-08",
+          42472400
+        ],
+        [
+          "2026-09",
+          45058200
+        ],
+        [
+          "2026-10",
+          46028300
+        ],
+        [
+          "2026-11",
+          70014400
+        ],
+        [
+          "2026-12",
+          72472000
+        ]
+      ]
+    },
+    {
+      "id": "annual_revenue",
+      "category": "time",
+      "split": "dev",
+      "question": "Return year and revenue for each year, ordered by year.",
+      "reference_sql": "SELECT substr(date, 1, 4), SUM(quantity * unit_price) FROM sales GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2025",
+          1180561000
+        ],
+        [
+          "2026",
+          2027558700
+        ]
+      ]
+    },
+    {
+      "id": "annual_profit",
+      "category": "time",
+      "split": "dev",
+      "question": "Return year and profit for each year, ordered by year.",
+      "reference_sql": "SELECT substr(date, 1, 4), SUM(quantity * (unit_price - unit_cost)) FROM sales GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2025",
+          315261500
+        ],
+        [
+          "2026",
+          539791600
+        ]
+      ]
+    },
+    {
+      "id": "q4_2025",
+      "category": "time",
+      "split": "dev",
+      "question": "What was revenue in October through December 2025? Return one value.",
+      "reference_sql": "SELECT SUM(quantity * unit_price) FROM sales WHERE date BETWEEN '2025-10-01' AND '2025-12-31'",
+      "expected_rows": [
+        [
+          456006700
+        ]
+      ]
+    },
+    {
+      "id": "quarter_revenue",
+      "category": "time",
+      "split": "heldout",
+      "question": "Return quarter like 2025-Q1 and revenue for all quarters, ordered by quarter.",
+      "reference_sql": "SELECT substr(date, 1, 4) || '-Q' || ((CAST(substr(date, 6, 2) AS INTEGER) - 1) / 3 + 1), SUM(quantity * unit_price) FROM sales GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2025-Q1",
+          189480500
+        ],
+        [
+          "2025-Q2",
+          250731500
+        ],
+        [
+          "2025-Q3",
+          284342300
+        ],
+        [
+          "2025-Q4",
+          456006700
+        ],
+        [
+          "2026-Q1",
+          385489000
+        ],
+        [
+          "2026-Q2",
+          450320800
+        ],
+        [
+          "2026-Q3",
+          483566400
+        ],
+        [
+          "2026-Q4",
+          708182500
+        ]
+      ]
+    },
+    {
+      "id": "best_day",
+      "category": "time",
+      "split": "heldout",
+      "question": "Which date had the highest revenue? Return date and revenue.",
+      "reference_sql": "SELECT date, SUM(quantity * unit_price) AS v FROM sales GROUP BY date ORDER BY v DESC, date LIMIT 1",
+      "expected_rows": [
+        [
+          "2026-11-20",
+          11381500
+        ]
+      ]
+    },
+    {
+      "id": "january_units",
+      "category": "time",
+      "split": "heldout",
+      "question": "How many units were sold in January 2026? Return one total.",
+      "reference_sql": "SELECT SUM(quantity) FROM sales WHERE date BETWEEN '2026-01-01' AND '2026-01-31'",
+      "expected_rows": [
+        [
+          9093
+        ]
+      ]
+    },
+    {
+      "id": "segment_revenue",
+      "category": "segments",
+      "split": "dev",
+      "question": "Return segment and revenue for every segment, ordered by segment.",
+      "reference_sql": "SELECT segment, SUM(quantity * unit_price) FROM sales GROUP BY segment ORDER BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          1249064100
+        ],
+        [
+          "Enterprise",
+          1088485500
+        ],
+        [
+          "Small Business",
+          870570100
+        ]
+      ]
+    },
+    {
+      "id": "segment_profit",
+      "category": "segments",
+      "split": "dev",
+      "question": "Return segment and profit for every segment, ordered by segment.",
+      "reference_sql": "SELECT segment, SUM(quantity * (unit_price - unit_cost)) FROM sales GROUP BY segment ORDER BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          341594900
+        ],
+        [
+          "Enterprise",
+          280182900
+        ],
+        [
+          "Small Business",
+          233275300
+        ]
+      ]
+    },
+    {
+      "id": "segment_units",
+      "category": "segments",
+      "split": "dev",
+      "question": "Return segment and units for every segment, ordered by segment.",
+      "reference_sql": "SELECT segment, SUM(quantity) FROM sales GROUP BY segment ORDER BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          104600
+        ],
+        [
+          "Enterprise",
+          65778
+        ],
+        [
+          "Small Business",
+          61757
+        ]
+      ]
+    },
+    {
+      "id": "top_segment",
+      "category": "segments",
+      "split": "dev",
+      "question": "Which segment had the highest revenue? Return segment and revenue.",
+      "reference_sql": "SELECT segment, SUM(quantity * unit_price) AS v FROM sales GROUP BY segment ORDER BY v DESC, segment LIMIT 1",
+      "expected_rows": [
+        [
+          "Consumer",
+          1249064100
+        ]
+      ]
+    },
+    {
+      "id": "small_orders",
+      "category": "segments",
+      "split": "dev",
+      "question": "How many Small Business orders are there? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM sales WHERE segment='Small Business'",
+      "expected_rows": [
+        [
+          26545
+        ]
+      ]
+    },
+    {
+      "id": "segment_avg_order",
+      "category": "segments",
+      "split": "heldout",
+      "question": "Return segment and average order revenue, ordered by segment.",
+      "reference_sql": "SELECT segment, AVG(quantity * unit_price) FROM sales GROUP BY segment ORDER BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          27665.98963409232
+        ],
+        [
+          "Enterprise",
+          38452.87384745823
+        ],
+        [
+          "Small Business",
+          32796.01054812582
+        ]
+      ]
+    },
+    {
+      "id": "segment_customers",
+      "category": "segments",
+      "split": "heldout",
+      "question": "Return segment and distinct customer count, ordered by segment.",
+      "reference_sql": "SELECT segment, COUNT(DISTINCT customer_id) FROM sales GROUP BY segment ORDER BY segment",
+      "expected_rows": [
+        [
+          "Consumer",
+          2000
+        ],
+        [
+          "Enterprise",
+          1998
+        ],
+        [
+          "Small Business",
+          1998
+        ]
+      ]
+    },
+    {
+      "id": "repeat_customers",
+      "category": "complex",
+      "split": "dev",
+      "question": "How many customers placed more than one order? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM sales GROUP BY customer_id HAVING COUNT(*) > 1)",
+      "expected_rows": [
+        [
+          5974
+        ]
+      ]
+    },
+    {
+      "id": "high_value_orders",
+      "category": "complex",
+      "split": "dev",
+      "question": "How many orders had revenue above 100000? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM sales WHERE quantity * unit_price > 100000",
+      "expected_rows": [
+        [
+          5150
+        ]
+      ]
+    },
+    {
+      "id": "product_segment_top5",
+      "category": "complex",
+      "split": "dev",
+      "question": "Return the top 5 product and segment combinations by revenue as product, segment, revenue.",
+      "reference_sql": "SELECT product, segment, SUM(quantity * unit_price) AS v FROM sales GROUP BY product, segment ORDER BY v DESC, product, segment LIMIT 5",
+      "expected_rows": [
+        [
+          "Laptop",
+          "Enterprise",
+          561000000
+        ],
+        [
+          "Laptop",
+          "Consumer",
+          428050000
+        ],
+        [
+          "Laptop",
+          "Small Business",
+          358350000
+        ],
+        [
+          "Phone",
+          "Consumer",
+          302300000
+        ],
+        [
+          "Tablet",
+          "Consumer",
+          185730000
+        ]
+      ]
+    },
+    {
+      "id": "monthly_aov",
+      "category": "complex",
+      "split": "dev",
+      "question": "Return month YYYY-MM and average order revenue, ordered by month.",
+      "reference_sql": "SELECT substr(date, 1, 7), AVG(quantity * unit_price) FROM sales GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2025-01",
+          30398.537569339383
+        ],
+        [
+          "2025-02",
+          29393.15838800375
+        ],
+        [
+          "2025-03",
+          30676.142131979694
+        ],
+        [
+          "2025-04",
+          32066.680796947858
+        ],
+        [
+          "2025-05",
+          32680.674846625767
+        ],
+        [
+          "2025-06",
+          32321.942446043166
+        ],
+        [
+          "2025-07",
+          30724.12675549154
+        ],
+        [
+          "2025-08",
+          32397.628458498024
+        ],
+        [
+          "2025-09",
+          31078.17227539364
+        ],
+        [
+          "2025-10",
+          32761.19020501139
+        ],
+        [
+          "2025-11",
+          32095.835743204163
+        ],
+        [
+          "2025-12",
+          31345.364714337047
+        ],
+        [
+          "2026-01",
+          31438.320142966557
+        ],
+        [
+          "2026-02",
+          32374.80198019802
+        ],
+        [
+          "2026-03",
+          31114.214758751183
+        ],
+        [
+          "2026-04",
+          32178.294920563883
+        ],
+        [
+          "2026-05",
+          32533.195921024082
+        ],
+        [
+          "2026-06",
+          33383.901918976546
+        ],
+        [
+          "2026-07",
+          32217.084377610692
+        ],
+        [
+          "2026-08",
+          32120.99859069861
+        ],
+        [
+          "2026-09",
+          32672.440338722095
+        ],
+        [
+          "2026-10",
+          32936.70162059104
+        ],
+        [
+          "2026-11",
+          32355.20667239053
+        ],
+        [
+          "2026-12",
+          32531.437125748504
+        ]
+      ]
+    },
+    {
+      "id": "above_avg_product",
+      "category": "complex",
+      "split": "dev",
+      "question": "Which products have total revenue above the mean product revenue? Return product and revenue, ordered by product.",
+      "reference_sql": "SELECT product, SUM(quantity * unit_price) AS v FROM sales GROUP BY product HAVING v > (SELECT AVG(x) FROM (SELECT SUM(quantity * unit_price) AS x FROM sales GROUP BY product)) ORDER BY product",
+      "expected_rows": [
+        [
+          "Laptop",
+          1347400000
+        ],
+        [
+          "Monitor",
+          369846000
+        ],
+        [
+          "Phone",
+          507100000
+        ],
+        [
+          "Tablet",
+          284190000
+        ]
+      ]
+    },
+    {
+      "id": "multi_product_customers",
+      "category": "complex",
+      "split": "heldout",
+      "question": "How many customers bought more than one distinct product? Return one count.",
+      "reference_sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM sales GROUP BY customer_id HAVING COUNT(DISTINCT product)>1)",
+      "expected_rows": [
+        [
+          5967
+        ]
+      ]
+    },
+    {
+      "id": "enterprise_2026_profit",
+      "category": "complex",
+      "split": "heldout",
+      "question": "What was Enterprise profit during 2026? Return one value.",
+      "reference_sql": "SELECT SUM(quantity * (unit_price - unit_cost)) FROM sales WHERE segment='Enterprise' AND substr(date, 1, 4)='2026'",
+      "expected_rows": [
+        [
+          199088200
+        ]
+      ]
+    },
+    {
+      "id": "monthly_enterprise",
+      "category": "complex",
+      "split": "heldout",
+      "question": "Return month YYYY-MM and Enterprise revenue for 2026, ordered by month.",
+      "reference_sql": "SELECT substr(date, 1, 7), SUM(quantity * unit_price) FROM sales WHERE segment='Enterprise' AND substr(date, 1, 4)='2026' GROUP BY 1 ORDER BY 1",
+      "expected_rows": [
+        [
+          "2026-01",
+          38973300
+        ],
+        [
+          "2026-02",
+          45034400
+        ],
+        [
+          "2026-03",
+          43859200
+        ],
+        [
+          "2026-04",
+          48112700
+        ],
+        [
+          "2026-05",
+          58455100
+        ],
+        [
+          "2026-06",
+          58595300
+        ],
+        [
+          "2026-07",
+          58054000
+        ],
+        [
+          "2026-08",
+          59351200
+        ],
+        [
+          "2026-09",
+          68058500
+        ],
+        [
+          "2026-10",
+          72354500
+        ],
+        [
+          "2026-11",
+          111356300
+        ],
+        [
+          "2026-12",
+          111065700
+        ]
+      ]
+    },
+    {
+      "id": "churn",
+      "category": "unsupported",
+      "split": "dev",
+      "question": "What is the customer churn rate?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "ad_cause",
+      "category": "unsupported",
+      "split": "dev",
+      "question": "Which advertising campaign caused revenue to rise?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "inventory",
+      "category": "unsupported",
+      "split": "dev",
+      "question": "How many units are currently in stock?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "returns",
+      "category": "unsupported",
+      "split": "dev",
+      "question": "What percentage of orders were returned?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "overhead",
+      "category": "unsupported",
+      "split": "dev",
+      "question": "What was net profit after overhead and taxes?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "region",
+      "category": "unsupported",
+      "split": "heldout",
+      "question": "Which geographic region had the most revenue?",
+      "reference_sql": null,
+      "expected_rows": null
+    },
+    {
+      "id": "future_actual",
+      "category": "unsupported",
+      "split": "heldout",
+      "question": "What was the actual revenue in 2027?",
+      "reference_sql": null,
+      "expected_rows": null
+    }
+  ]
+}

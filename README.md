@@ -125,3 +125,44 @@ For unsupported questions it checks for no successful SQL result, which is a
 proxy for abstention. SQL request success counts rejected requests as failures.
 The report includes answer text for review, but does not score prose or charts.
 The benchmark is a development fixture and is too small for a final claim.
+
+
+## 100,000-row benchmark
+
+Generate the synthetic CSV locally. It is ignored by Git to keep the repository small.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.generate_sales
+```
+
+The default seed is 2027. The generator creates one product line per order, with
+seasonality, changing segment mix, repeat customers and fixed product prices.
+The committed benchmark records the CSV's SHA-256 hash. Changing the dataset
+requires a new benchmark version. Use `--force` only when intentionally replacing
+an existing generated file.
+
+Check all reference queries without making API calls:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate --dataset data/generated/sales_100k.csv --benchmark benchmarks/sales_100k_v1.json --split all --output reports/large_reference.json
+```
+
+Start a small live development run:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluate --dataset data/generated/sales_100k.csv --benchmark benchmarks/sales_100k_v1.json --split dev --live --provider nvidia --limit 3 --output reports/large_nvidia_smoke.json
+```
+
+Remove `--limit 3` to run all 35 development questions. Use `--split heldout`
+for the 15 held-out questions after tuning. These questions are public in the
+repository, so the split relies on disciplined evaluation practice. Live calls
+consume quota and may incur costs.
+
+The 50 reference questions and SQL are defined in `src/build_large_benchmark.py`.
+The committed JSON contains their expected results. The builder computes them
+using trusted SQL independently of the model. To intentionally rebuild the same
+file, use `python -m src.build_large_benchmark --force`.
+
+The offline reference check validates benchmark wiring. Live result accuracy
+measures the last successful SQL result. Unsupported cases check for no successful
+query. Review answer text separately.

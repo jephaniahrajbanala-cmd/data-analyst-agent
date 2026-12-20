@@ -47,6 +47,7 @@ def execute_readonly_query(
         raise SQLExecutionError("max_rows must be 1–1000 and timeout must be 0–10 seconds")
 
     with closing(sqlite3.connect(":memory:")) as connection:
+        connection.execute("PRAGMA temp_store = MEMORY")
         # Populate the table before restricting SQL operations.
         data.to_sql("sales", connection, index=False, if_exists="fail")
         connection.execute("PRAGMA query_only = ON")

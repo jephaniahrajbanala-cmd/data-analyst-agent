@@ -44,7 +44,8 @@ def rows_match(actual, expected, *, unordered=False) -> bool:
 def evaluate_case(data, case, *, client=None, input_price=None, output_price=None):
     start = time.monotonic()
     record = {
-        "id": case["id"], "question": case["question"], "result_correct": False,
+        "id": case["id"], "question": case["question"], "category": case.get("category", "general"),
+        "split": case.get("split", "dev"), "result_correct": False,
         "sql_attempts": 0, "sql_failures": 0, "usage": {}, "usage_complete": False, "estimated_cost_usd": None,
         "sql": None, "rows": None, "answer": None, "error": None,
     }
@@ -98,19 +99,51 @@ def run_evaluation(data, benchmark, *, client=None, input_price=None, output_pri
     ]
     attempts = sum(r["sql_attempts"] for r in records)
     failures = sum(r["sql_failures"] for r in records)
+    categories = {}
+    for record in records:
+        group = categories.setdefault(record["category"], [])
+        group.append(record["result_correct"])
+    costs = [r["estimated_cost_usd"] for r in records]
     return {
         "mode": "live" if client is not None else "reference_check",
         "benchmark": benchmark["version"],
         "cases": len(records),
         "result_accuracy": sum(r["result_correct"] for r in records) / len(records) if records else None,
         "sql_request_success_rate": (attempts - failures) / attempts if attempts else None,
+        "mean_latency_ms": round(sum(r["latency_ms"] for r in records) / len(records), 2) if records else None,
+        "category_accuracy": {name: sum(values) / len(values) for name, values in categories.items()},
+        "estimated_total_cost_usd": sum(costs) if costs and all(c is not None for c in costs) else None,
         "records": records,
     }
+
+
+def select_benchmark(benchmark, split="dev", limit=None):
+    if split not in ("dev", "heldout", "all"):
+        raise ValueError("Unknown split")
+    if limit is not None and limit < 1:
+        raise ValueError("Limit must be positive")
+    cases = [case for case in benchmark["cases"]
+             if split == "all" or case.get("split", "dev") == split]
+    if not cases:
+        raise ValueError(f"No cases in split {split}")
+    return {**benchmark, "cases": cases[:limit] if limit else cases}
+
+
+def dataset_hash(path: Path) -> str:
+    digest = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Use the hosted API; may incur charges")
+    parser.add_argument("--dataset", type=Path, default=DATASET)
+    parser.add_argument("--benchmark", type=Path, default=BENCHMARK)
+    parser.add_argument("--split", choices=("dev", "heldout", "all"), default="dev")
+    parser.add_argument("--limit", type=int, help="Run only the first N selected cases")
     parser.add_argument("--provider", choices=PROVIDERS, default="nvidia")
     parser.add_argument("--model")
     parser.add_argument("--input-price", type=float, help="USD per million input tokens")
@@ -118,20 +151,28 @@ def main():
     parser.add_argument("--output", type=Path, help="Optional local JSON report path")
     args = parser.parse_args()
     try:
-        benchmark = json.loads(BENCHMARK.read_text(encoding="utf-8"))
+        benchmark = json.loads(args.benchmark.read_text(encoding="utf-8"))
+        digest = dataset_hash(args.dataset)
+        if benchmark.get("dataset_sha256") and benchmark["dataset_sha256"] != digest:
+            raise ValueError("Dataset hash does not match the benchmark")
+        benchmark = select_benchmark(benchmark, args.split, args.limit)
         client = ChatClient(args.provider, args.model) if args.live else None
         report = run_evaluation(
-            load_sales_data(DATASET), benchmark, client=client,
+            load_sales_data(args.dataset), benchmark, client=client,
             input_price=args.input_price, output_price=args.output_price,
         )
-        report["dataset_sha256"] = sha256(DATASET.read_bytes()).hexdigest()
+        report["dataset_sha256"] = digest
+        report["split"] = args.split
         report["provider"] = args.provider if args.live else None
         report["model"] = client.model if client else None
         text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(text + "\n", encoding="utf-8")
-        print(text)
+            print(json.dumps({k: v for k, v in report.items() if k != "records"}, indent=2))
+            print(f"Report saved to {args.output}")
+        else:
+            print(text)
     except (OSError, ValueError, ProviderError) as exc:
         parser.exit(1, f"Evaluation error: {exc}\n")
 
