@@ -37,3 +37,14 @@ A missing column or invalid value skips only summaries that need it. No rows are
 - `src/sales_analysis.py` checks each summary's requirements and calculates available results.
 - `app.py` connects the components and prints the report.
 - `tests/` checks calculations and partial-data behavior.
+
+## SQLite cross-check
+
+When total revenue is available, the CLI calculates it again with
+`SELECT SUM(quantity * unit_price) FROM sales` in an in-memory SQLite database.
+It reports the two totals and whether they match within a floating-point tolerance.
+The check shares input validation with Pandas. Agreement does not prove that the
+business definition or input data is correct.
+
+`src/sql_analysis.py` owns the temporary database and query. The CLI exits with
+status 2 if verification fails or the totals disagree.

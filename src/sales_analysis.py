@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from src.data_validator import prepare_columns
+
 
 @dataclass
 class AnalysisReport:
@@ -18,42 +20,11 @@ REQUIREMENTS = {
     "revenue_by_segment": ("segment", "quantity", "unit_price"),
 }
 
-NUMERIC_COLUMNS = {"quantity", "unit_price", "unit_cost"}
-
-
-def _prepare(data: pd.DataFrame, required: tuple[str, ...]):
-    missing = [column for column in required if column not in data.columns]
-    if missing:
-        return None, "Missing columns: " + ", ".join(missing)
-    if data.empty:
-        return None, "Dataset has no rows"
-
-    # Work on a copy so analysis never changes the caller's DataFrame.
-    subset = data.loc[:, list(required)].copy()
-    for column in required:
-        if column in NUMERIC_COLUMNS:
-            values = pd.to_numeric(subset[column], errors="coerce").astype("float64")
-            if values.isna().any() or values.isin([float("inf"), float("-inf")]).any():
-                return None, f"{column} contains missing or invalid numbers"
-            subset[column] = values
-        elif column == "date":
-            dates = pd.to_datetime(subset[column], format="%Y-%m-%d", errors="coerce")
-            if dates.isna().any():
-                return None, "date must contain valid YYYY-MM-DD values"
-            subset[column] = dates
-        else:
-            labels = subset[column].astype("string").str.strip()
-            if labels.isna().any() or labels.eq("").any():
-                return None, f"{column} contains missing or blank values"
-            subset[column] = labels
-    return subset, None
-
-
 def analyze_sales(data: pd.DataFrame) -> AnalysisReport:
     results = {}
     skipped = {}
     for name, required in REQUIREMENTS.items():
-        subset, reason = _prepare(data, required)
+        subset, reason = prepare_columns(data, required)
         if reason:
             skipped[name] = reason
             continue

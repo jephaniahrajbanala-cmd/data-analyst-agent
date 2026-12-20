@@ -1,5 +1,6 @@
 """Run the sales analysis from the command line."""
 import argparse
+import sqlite3
 from pathlib import Path
 
 import pandas as pd
@@ -7,6 +8,7 @@ import pandas as pd
 from src.data_loader import load_sales_data
 from src.data_validator import missing_sales_columns
 from src.sales_analysis import analyze_sales
+from src.sql_analysis import verify_total_revenue
 
 
 def main() -> int:
@@ -36,6 +38,18 @@ def main() -> int:
 
     for name, reason in report.skipped.items():
         print(f"\nSkipped {name}: {reason}")
+    if "total_revenue" in report.results:
+        try:
+            check = verify_total_revenue(data, report.results["total_revenue"])
+        except (ValueError, sqlite3.Error) as exc:
+            print(f"\nSQL verification failed: {exc}")
+            return 2
+        print(f"\nSQL verification\n{check.sql}")
+        print(f"Pandas: {check.pandas_total:,.2f} | SQLite: {check.sql_total:,.2f}")
+        print("Match" if check.matches else "Mismatch")
+        if not check.matches:
+            return 2
+
     return 0
 
 
